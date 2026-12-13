@@ -8,3 +8,5 @@ paste into the page, which keeps it only in that browser's local storage.
 Token: github.com → Settings → Developer settings → Personal access tokens →
 Fine-grained tokens → Generate. Repository access: only `atesta23/surf-check`.
 Permissions: Actions (read and write), Variables (read and write), Contents (read).
+
+deploy
