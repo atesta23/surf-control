@@ -64,11 +64,15 @@ input{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line)
 .tabs{display:flex;gap:6px;margin-bottom:12px}
 .tabs button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:600;cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--sea2);color:#fff;border-color:var(--sea2)}
-.spot{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.5em;align-items:center;gap:10px;margin:8px 0;font-size:15px}
+.spot{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.6em;align-items:center;gap:10px;margin:8px 0;font-size:15px}
 .bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--sea2)}
 .bar i.hi{background:var(--coral)}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,Menlo,monospace;margin:12px 0 0;background:var(--sand);border-radius:12px;padding:12px}
+.kl{margin:12px 0 0;padding-left:18px;font-size:15px}.kl li{margin:6px 0}
+.band{display:grid;grid-template-columns:4.5em 1.1em minmax(0,1fr);align-items:center;gap:10px;margin:6px 0;font-size:15px}
+.band i{width:1.1em;height:1.1em;border-radius:4px}
+.lab{font-size:12px;font-weight:600;color:var(--mute);margin-left:4px}
 .runs{list-style:none;padding:0;margin:0}
 .runs li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
 .runs li:first-child{border-top:0}
@@ -82,6 +86,18 @@ a{color:var(--sea2)}
       <button role="tab" id="tw" aria-selected="false">Latest weekly</button>
     </div>
     <div id="body" class="mute">Loading…</div>
+  </section>
+
+  <section class="card" id="key">
+    <h2 style="font-size:20px">What the scores mean</h2>
+    <p class="mute" style="margin:6px 0 12px">Each spot gets 0–100 for how well today's swell and wind <b>fit that spot</b>, using your surf chart. It does not measure wave size: check "Size" in the report.</p>
+    <div id="bands"></div>
+    <ul class="kl">
+      <li><b>Swell direction, 55%.</b> Is the swell coming from a direction the spot likes? Full credit inside its range, none once it's 45° off.</li>
+      <li><b>Wind, 45%.</b> Offshore or side-offshore for that spot scores best. Light wind (5 kt or less) barely hurts; strong wrong wind hurts more.</li>
+      <li><b>Quick-check bonus.</b> When a chart rule fires (like "NW swell + E trades → Maria's, Indicators"), those spots get a boost. A perfect fit without a rule tops out at <b>80</b>; with one, <b>100</b>.</li>
+      <li><b>* after a name</b> means a less-verified chart entry (small penalty). A spot the swell can't reach is capped near <b>28</b>.</li>
+    </ul>
   </section>
 
   <section class="card hide" id="runbox">
@@ -116,6 +132,13 @@ const store = {
   get(k){ try { return localStorage.getItem(k) || ""; } catch { return ""; } },
   set(k, v){ try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} }
 };
+const BANDS = [
+  {min: 85, label: "Excellent", c: "#ff6b4a", d: "Everything lines up. Go."},
+  {min: 70, label: "Good", c: "#0f5577", d: "Worth the paddle out."},
+  {min: 50, label: "So-so", c: "#6f9fb6", d: "Rideable, not ideal."},
+  {min: 0, label: "Poor", c: "#b7c4cb", d: "Wrong swell or wind for this spot."}];
+const band = n => BANDS.find(b => n >= b.min);
+$("bands").innerHTML = BANDS.map((b, i) => `<div class="band"><b>${i ? b.min + "–" + (BANDS[i - 1].min - 1) : b.min + "+"}</b><i style="background:${b.c}"></i><span><b>${b.label}</b> · ${b.d}</span></div>`).join("");
 let token = store.get("surf.token"), latest = null, tab = "daily", daily = null;
 
 async function gh(path, opts = {}) {
@@ -163,7 +186,7 @@ $("sw").onclick = async () => {
     daily = want;
     $("sw").setAttribute("aria-checked", daily);
     $("swl").textContent = "Daily reports: " + (daily ? "ON" : "OFF");
-    say(daily ? "Daily reports are on from tomorrow morning (6:45 AM PR)." : "Daily reports are off. The Sunday summary still comes.");
+    say(daily ? "Daily reports are on: by about 5:30 AM Puerto Rico time each morning." : "Daily reports are off. The Sunday summary still comes.");
   } catch (e) { say("Couldn't change it: " + e.message); }
   $("sw").disabled = false;
 };
@@ -209,7 +232,8 @@ function render() {
   const r = latest[tab];
   if (!r) { $("body").innerHTML = `<span class="mute">No ${tab} report yet.</span>`; return; }
   const when = r.logged_at ? new Date(r.logged_at).toLocaleString([], {weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) : "";
-  const top = (r.top || []).map((t, i) => `<div class="spot"><b>${esc(t.spot)}</b><span class="bar"><i class="${i ? "" : "hi"}" style="width:${Math.max(0, Math.min(100, +t.score || 0))}%"></i></span><span>${Math.round(+t.score || 0)}</span></div>`).join("");
+  const top = (r.top || []).map(t => { const n = Math.max(0, Math.min(100, +t.score || 0)), b = band(n);
+    return `<div class="spot"><b>${esc(t.spot)}</b><span class="bar"><i style="width:${n}%;background:${b.c}"></i></span><span>${Math.round(n)}<span class="lab">${b.label}</span></span></div>`; }).join("");
   const sent = Object.entries(r.sent || {}).map(([k, v]) => `${esc(k)}: ${v === "ok" ? "sent" : esc(v)}`).join(" · ");
   $("body").innerHTML = `<p class="mute" style="margin:0 0 6px">${esc(when)}${r.source ? " · " + esc(r.source) + " data" : ""}${sent ? " · " + sent : ""}</p>`
     + (r.subject ? `<h2 style="font-size:20px;margin:4px 0 8px">${esc(r.subject)}</h2>` : "")
