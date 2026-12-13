@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a3a55">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Surf check">
+<title>Surf check</title>
+<meta name="description" content="Phone control page for a personal surf report: daily on/off switch, send buttons, latest report.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sea:#0a3a55;--sea2:#0f5577;--foam:#e8f4f8;--sand:light-dark(#fbf7ef,#0d1b24);--card:light-dark(#ffffff,#132836);--ink:light-dark(#10222e,#e6f0f4);--mute:light-dark(#5b6d78,#9db2bd);--line:light-dark(#e3e6e2,#22394a);--coral:#ff6b4a;--good:#1f9d72;--bad:#d64545}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sand);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+button,input{font:inherit}
+.wrap{max-width:620px;margin:0 auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}
+.mute{color:var(--mute);font-size:14px}
+.btn{min-height:48px;border-radius:12px;border:0;padding:0 18px;font-weight:600;cursor:pointer;background:var(--sea2);color:#fff;width:100%}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5}
+.btn:focus-visible,input:focus-visible,.sw:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+input{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);padding:0 14px;background:var(--sand);color:var(--ink);font-size:16px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--sea);color:#fff;padding:22px 0 44px;position:relative;overflow:hidden}
+.top svg{position:absolute;left:0;bottom:0;width:100%;height:46px}
+.top h1{font-size:34px}
+.top p{margin:6px 0 0;color:#bfe0ee;font-size:15px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:64px;border:0;border-radius:14px;padding:12px 16px;cursor:pointer;background:var(--foam);color:#0a3a55;font-weight:600;font-size:18px}
+.sw .pill{width:64px;height:36px;border-radius:18px;background:#b9c9d1;position:relative;flex:none;transition:background .2s}
+.sw .pill::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:#fff;transition:left .2s}
+.sw[aria-checked=true] .pill{background:var(--good)}
+.sw[aria-checked=true] .pill::after{left:32px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+</style>
+<header class="top">
+  <div class="wrap">
+    <h1>Surf check</h1>
+    <p id="sub">Rincón · daily report switch and send buttons</p>
+    <div style="margin-top:18px" id="ctl" class="hide">
+      <button class="sw" id="sw" role="switch" aria-checked="false" disabled>
+        <span id="swl">Daily reports: …</span><span class="pill"></span>
+      </button>
+      <div class="row">
+        <button class="btn" id="sd" style="background:var(--coral)">Send daily now</button>
+        <button class="btn" id="swk" style="background:#fff;color:var(--sea)">Send weekly now</button>
+      </div>
+      <p class="mute" id="msg" style="color:#bfe0ee;margin:10px 0 0;min-height:1.5em" aria-live="polite"></p>
+    </div>
+  </div>
+  <svg viewBox="0 0 400 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 C 50 10 90 10 140 28 S 240 46 290 26 S 370 12 400 24 V46 H0Z" fill="var(--sand)"/></svg>
+</header>
+
+<style>
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:600;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--sea2);color:#fff;border-color:var(--sea2)}
+.spot{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.5em;align-items:center;gap:10px;margin:8px 0;font-size:15px}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sea2)}
+.bar i.hi{background:var(--coral)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,Menlo,monospace;margin:12px 0 0;background:var(--sand);border-radius:12px;padding:12px}
+.runs{list-style:none;padding:0;margin:0}
+.runs li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.runs li:first-child{border-top:0}
+.ok{color:var(--good);font-weight:600}.fail{color:var(--bad);font-weight:600}
+a{color:var(--sea2)}
+</style>
+<main class="wrap">
+  <section class="card hide" id="rep">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="td" aria-selected="true">Latest daily</button>
+      <button role="tab" id="tw" aria-selected="false">Latest weekly</button>
+    </div>
+    <div id="body" class="mute">Loading…</div>
+  </section>
+
+  <section class="card hide" id="runbox">
+    <h2 style="font-size:20px;margin-bottom:8px">Recent runs</h2>
+    <ul class="runs" id="runs"></ul>
+    <p class="mute" style="margin:10px 0 0"><a id="alink" href="https://github.com/atesta23/surf-check/actions">Open in GitHub</a></p>
+  </section>
+
+  <section class="card" id="opts">
+    <h2 style="font-size:20px">Settings</h2>
+    <form id="tf" style="margin-top:12px">
+      <label for="tok" class="mute">GitHub access token (stays on this device only)</label>
+      <input id="tok" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" style="margin:6px 0 10px">
+      <button class="btn" type="submit">Save token</button>
+    </form>
+    <div id="toolbox" class="hide" style="margin-top:12px">
+      <label for="to" class="mute">Send buttons go only to (optional, leave empty for everyone)</label>
+      <input id="to" type="email" autocomplete="email" placeholder="you@example.com" style="margin:6px 0 10px">
+      <button class="btn alt" id="forget">Forget token on this device</button>
+    </div>
+    <p class="mute" id="help" style="margin:12px 0 0">Needs a fine-grained token for <b>atesta23/surf-check</b> only, with Actions, Variables: read and write, and Contents: read. Create one at github.com → Settings → Developer settings → Fine-grained tokens.</p>
+  </section>
+</main>
+
+<script>
+{
+const API = "https://api.github.com/repos/atesta23/surf-check";
+const WF = "morning.yml";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = {
+  get(k){ try { return localStorage.getItem(k) || ""; } catch { return ""; } },
+  set(k, v){ try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} }
+};
+let token = store.get("surf.token"), latest = null, tab = "daily", daily = null;
+
+async function gh(path, opts = {}) {
+  const r = await fetch(API + path, {...opts, headers: {
+    "Authorization": "Bearer " + token, "X-GitHub-Api-Version": "2022-11-28",
+    "Accept": opts.accept || "application/vnd.github+json",
+    ...(opts.body ? {"Content-Type": "application/json"} : {})}});
+  if (!r.ok) {
+    const why = r.status === 401 ? "token not accepted (expired or mistyped?)"
+      : r.status === 403 ? "token is missing a permission for this"
+      : r.status === 404 ? "not found" : "GitHub error " + r.status;
+    const e = new Error(why); e.status = r.status; throw e;
+  }
+  return r.status === 204 ? null : (opts.accept?.includes("raw") ? r.text() : r.json());
+}
+const say = t => { $("msg").textContent = t; };
+
+function ui() {
+  const has = !!token;
+  for (const id of ["ctl", "rep", "runbox", "toolbox"]) $(id).classList.toggle("hide", !has);
+  $("tf").classList.toggle("hide", has);
+  $("help").classList.toggle("hide", has);
+  $("to").value = store.get("surf.to");
+}
+
+async function loadSwitch() {
+  try {
+    const v = await gh("/actions/variables/DAILY_REPORTS");
+    daily = /^(on|true|1|yes)$/i.test(v.value.trim());
+  } catch (e) {
+    if (e.status === 404) daily = false; else { say("Couldn't read the switch: " + e.message); return; }
+  }
+  $("sw").disabled = false;
+  $("sw").setAttribute("aria-checked", daily);
+  $("swl").textContent = "Daily reports: " + (daily ? "ON" : "OFF");
+}
+
+$("sw").onclick = async () => {
+  const want = !daily;
+  $("sw").disabled = true; say("Saving…");
+  try {
+    try { await gh("/actions/variables/DAILY_REPORTS", {method: "PATCH", body: JSON.stringify({name: "DAILY_REPORTS", value: want ? "on" : "off"})}); }
+    catch (e) { if (e.status !== 404) throw e;
+      await gh("/actions/variables", {method: "POST", body: JSON.stringify({name: "DAILY_REPORTS", value: want ? "on" : "off"})}); }
+    daily = want;
+    $("sw").setAttribute("aria-checked", daily);
+    $("swl").textContent = "Daily reports: " + (daily ? "ON" : "OFF");
+    say(daily ? "Daily reports are on from tomorrow morning (6:45 AM PR)." : "Daily reports are off. The Sunday summary still comes.");
+  } catch (e) { say("Couldn't change it: " + e.message); }
+  $("sw").disabled = false;
+};
+
+async function send(job, btn) {
+  btn.disabled = true;
+  const to = $("to").value.trim();
+  say(`Starting the ${job} report…`);
+  try {
+    await gh(`/actions/workflows/${WF}/dispatches`, {method: "POST",
+      body: JSON.stringify({ref: "main", inputs: {job, email_to: to}})});
+    say(`Started. The ${job} email should arrive in about a minute${to ? " (only to " + to + ")" : ""}.`);
+    setTimeout(loadRuns, 4000); setTimeout(loadRuns, 45000); setTimeout(() => { loadRuns(); loadLatest(); }, 90000);
+  } catch (e) { say("Couldn't start it: " + e.message); }
+  setTimeout(() => { btn.disabled = false; }, 5000);
+}
+$("sd").onclick = () => send("daily", $("sd"));
+$("swk").onclick = () => send("weekly", $("swk"));
+
+async function loadRuns() {
+  try {
+    const d = await gh(`/actions/workflows/${WF}/runs?per_page=5`);
+    $("runs").innerHTML = d.workflow_runs.map(r => {
+      const when = new Date(r.created_at).toLocaleString([], {weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
+      const kind = r.event === "schedule" ? "Scheduled" : "Manual";
+      const st = r.status !== "completed" ? `<span class="mute">running…</span>`
+        : r.conclusion === "success" ? `<span class="ok">✓ sent</span>` : `<span class="fail">✕ ${esc(r.conclusion)}</span>`;
+      return `<li><a href="${esc(r.html_url)}">${esc(kind)} · ${esc(when)}</a>${st}</li>`;
+    }).join("") || `<li class="mute">No runs yet.</li>`;
+  } catch (e) { $("runs").innerHTML = `<li class="mute">Couldn't load runs: ${esc(e.message)}</li>`; }
+}
+
+async function loadLatest() {
+  try { latest = JSON.parse(await gh("/contents/latest.json?ref=status", {accept: "application/vnd.github.raw+json"})); }
+  catch (e) { latest = null; $("body").innerHTML = `<span class="mute">${e.status === 404 ? "No report saved yet. It appears after the next run." : "Couldn't load the report: " + esc(e.message)}</span>`; return; }
+  render();
+}
+
+function render() {
+  $("td").setAttribute("aria-selected", tab === "daily");
+  $("tw").setAttribute("aria-selected", tab === "weekly");
+  if (!latest) return;
+  const r = latest[tab];
+  if (!r) { $("body").innerHTML = `<span class="mute">No ${tab} report yet.</span>`; return; }
+  const when = r.logged_at ? new Date(r.logged_at).toLocaleString([], {weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) : "";
+  const top = (r.top || []).map((t, i) => `<div class="spot"><b>${esc(t.spot)}</b><span class="bar"><i class="${i ? "" : "hi"}" style="width:${Math.max(0, Math.min(100, +t.score || 0))}%"></i></span><span>${Math.round(+t.score || 0)}</span></div>`).join("");
+  const sent = Object.entries(r.sent || {}).map(([k, v]) => `${esc(k)}: ${v === "ok" ? "sent" : esc(v)}`).join(" · ");
+  $("body").innerHTML = `<p class="mute" style="margin:0 0 6px">${esc(when)}${r.source ? " · " + esc(r.source) + " data" : ""}${sent ? " · " + sent : ""}</p>`
+    + (r.subject ? `<h2 style="font-size:20px;margin:4px 0 8px">${esc(r.subject)}</h2>` : "")
+    + top + `<pre>${esc(r.text)}</pre>`;
+}
+$("td").onclick = () => { tab = "daily"; render(); };
+$("tw").onclick = () => { tab = "weekly"; render(); };
+
+$("tf").addEventListener("submit", e => {
+  e.preventDefault();
+  token = $("tok").value.trim(); $("tok").value = "";
+  if (!token) return;
+  store.set("surf.token", token); ui(); start();
+});
+$("forget").onclick = () => { store.set("surf.token", ""); token = ""; ui(); say(""); };
+$("to").addEventListener("change", () => store.set("surf.to", $("to").value.trim()));
+
+function start() { loadSwitch(); loadRuns(); loadLatest(); }
+ui();
+if (token) start();
+}
+</script>
+</body>
+</html>
